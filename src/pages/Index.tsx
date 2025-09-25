@@ -5,6 +5,7 @@ import { Header } from "@/components/Header";
 import { Hero } from "@/components/Hero";
 import { ProductCard } from "@/components/ProductCard";
 import { Cart } from "@/components/Cart";
+import { Checkout } from "@/components/Checkout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -13,7 +14,7 @@ import { products } from "@/data/products";
 import { Fish, Award, Truck, Leaf } from "lucide-react";
 
 const Index = () => {
-  const [showCart, setShowCart] = useState(false);
+  const [currentView, setCurrentView] = useState<'shop' | 'cart' | 'checkout'>('shop');
   const [selectedCategory, setSelectedCategory] = useState<'all' | 'fresh' | 'prepared'>('all');
   const productsSectionRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
@@ -43,27 +44,52 @@ const Index = () => {
   };
 
   const handleCheckout = () => {
+    setCurrentView('checkout');
+  };
+
+  const handlePaymentSuccess = (transactionId: string) => {
+    clearCart();
     toast({
-      title: "Checkout initiated",
-      description: "Redirecting to secure payment...",
+      title: "Payment successful!",
+      description: `Transaction ID: ${transactionId}. Your order will be delivered soon.`,
     });
-    // In a real app, this would redirect to a payment gateway
+    setCurrentView('shop');
+  };
+
+  const handleBackToShopping = () => {
+    setCurrentView('shop');
   };
 
   const filteredProducts = products.filter(product => 
     selectedCategory === 'all' || product.category === selectedCategory
   );
 
-  if (showCart) {
+  if (currentView === 'checkout') {
     return (
       <div className="min-h-screen bg-background">
-        <Header cartItems={cartItems} onCartClick={() => setShowCart(false)} />
+        <Header cartItems={cartItems} onCartClick={() => setCurrentView('cart')} />
+        
+        <main className="container mx-auto px-4 py-8">
+          <Checkout
+            cartItems={cartItems}
+            onPaymentSuccess={handlePaymentSuccess}
+            onBack={() => setCurrentView('cart')}
+          />
+        </main>
+      </div>
+    );
+  }
+
+  if (currentView === 'cart') {
+    return (
+      <div className="min-h-screen bg-background">
+        <Header cartItems={cartItems} onCartClick={() => setCurrentView('shop')} />
         
         <main className="container mx-auto px-4 py-8">
           <div className="mb-4">
             <Button 
               variant="ghost" 
-              onClick={() => setShowCart(false)}
+              onClick={() => setCurrentView('shop')}
               className="mb-4"
             >
               ← Continue Shopping
@@ -83,7 +109,7 @@ const Index = () => {
 
   return (
     <div className="min-h-screen bg-background">
-      <Header cartItems={cartItems} onCartClick={() => setShowCart(true)} />
+      <Header cartItems={cartItems} onCartClick={() => setCurrentView('cart')} />
       
       <main>
         {/* Hero Section */}
