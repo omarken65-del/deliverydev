@@ -3,12 +3,12 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
 import { Loader2, Smartphone, Shield, CheckCircle } from "lucide-react";
 import { CartItem } from "@/types/product";
 import { MpesaPaymentData } from "@/types/payment";
+import { DeliveryLocationSelector } from "@/components/DeliveryLocationSelector";
 
 interface CheckoutProps {
   cartItems: CartItem[];
@@ -18,11 +18,16 @@ interface CheckoutProps {
 
 export function Checkout({ cartItems, onPaymentSuccess, onBack }: CheckoutProps) {
   const [phoneNumber, setPhoneNumber] = useState("");
-  const [deliveryAddress, setDeliveryAddress] = useState("");
+  const [county, setCounty] = useState("");
+  const [town, setTown] = useState("");
+  const [area, setArea] = useState("");
+  const [deliveryFee, setDeliveryFee] = useState(0);
+  const [additionalNotes, setAdditionalNotes] = useState("");
   const [isProcessing, setIsProcessing] = useState(false);
   const [paymentStep, setPaymentStep] = useState<'details' | 'payment' | 'success'>('details');
 
-  const totalAmount = cartItems.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+  const itemsTotal = cartItems.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+  const totalAmount = itemsTotal + deliveryFee;
   const totalItems = cartItems.reduce((sum, item) => sum + item.quantity, 0);
 
   const handlePhoneChange = (value: string) => {
@@ -36,8 +41,15 @@ export function Checkout({ cartItems, onPaymentSuccess, onBack }: CheckoutProps)
     setPhoneNumber(formatted);
   };
 
+  const handleLocationChange = (newCounty: string, newTown: string, newArea: string, newDeliveryFee: number) => {
+    setCounty(newCounty);
+    setTown(newTown);
+    setArea(newArea);
+    setDeliveryFee(newDeliveryFee);
+  };
+
   const handleSubmitDetails = () => {
-    if (phoneNumber && deliveryAddress) {
+    if (phoneNumber && county && town && area) {
       setPaymentStep('payment');
     }
   };
@@ -51,7 +63,7 @@ export function Checkout({ cartItems, onPaymentSuccess, onBack }: CheckoutProps)
         phoneNumber,
         amount: totalAmount,
         orderId: `RF-${Date.now()}`,
-        description: `RioFish Order - ${totalItems} items`
+        description: `RioFish Order - ${totalItems} items to ${area}, ${town}`
       };
 
       // Simulate API call - replace with actual M-Pesa integration
@@ -126,6 +138,17 @@ export function Checkout({ cartItems, onPaymentSuccess, onBack }: CheckoutProps)
             </div>
           ))}
           <Separator />
+          <div className="flex justify-between">
+            <span>Subtotal</span>
+            <span className="font-semibold">KSh {itemsTotal.toLocaleString()}</span>
+          </div>
+          <div className="flex justify-between">
+            <span>Delivery Fee</span>
+            <span className={`font-semibold ${deliveryFee === 0 ? 'text-green-600' : ''}`}>
+              {deliveryFee === 0 ? 'FREE' : `KSh ${deliveryFee}`}
+            </span>
+          </div>
+          <Separator />
           <div className="flex justify-between text-lg font-bold text-primary">
             <span>Total</span>
             <span>KSh {totalAmount.toLocaleString()}</span>
@@ -136,44 +159,49 @@ export function Checkout({ cartItems, onPaymentSuccess, onBack }: CheckoutProps)
       {paymentStep === 'details' && (
         <Card className="shadow-card">
           <CardHeader>
-            <CardTitle>Delivery Details</CardTitle>
+            <CardTitle>Order & Delivery Details</CardTitle>
           </CardHeader>
-          <CardContent className="space-y-4">
-            <div>
-              <Label htmlFor="phone">Phone Number (M-Pesa)</Label>
-              <div className="flex gap-2">
-                <Input
-                  id="phone"
-                  placeholder="0712345678 or 254712345678"
-                  value={phoneNumber}
-                  onChange={(e) => handlePhoneChange(e.target.value)}
-                  className="flex-1"
-                />
-              </div>
-              <p className="text-xs text-muted-foreground mt-1">
-                We'll use this number for M-Pesa payment and delivery updates
-              </p>
-            </div>
+        <CardContent className="space-y-6">
+          <div>
+            <Label htmlFor="phone">Phone Number (M-Pesa)</Label>
+            <Input
+              id="phone"
+              placeholder="0712345678 or 254712345678"
+              value={phoneNumber}
+              onChange={(e) => handlePhoneChange(e.target.value)}
+              className="mt-1"
+            />
+            <p className="text-xs text-muted-foreground mt-1">
+              We'll use this number for M-Pesa payment and delivery updates
+            </p>
+          </div>
 
-            <div>
-              <Label htmlFor="address">Delivery Address</Label>
-              <Textarea
-                id="address"
-                placeholder="Enter your full delivery address..."
-                value={deliveryAddress}
-                onChange={(e) => setDeliveryAddress(e.target.value)}
-                rows={3}
-              />
-            </div>
+          <DeliveryLocationSelector
+            onLocationChange={handleLocationChange}
+            selectedCounty={county}
+            selectedTown={town}
+            selectedArea={area}
+          />
 
-            <Button 
-              onClick={handleSubmitDetails}
-              disabled={!phoneNumber || !deliveryAddress}
-              className="w-full"
-              variant="premium"
-            >
-              Continue to Payment
-            </Button>
+          <div>
+            <Label htmlFor="notes">Additional Delivery Notes (Optional)</Label>
+            <Input
+              id="notes"
+              placeholder="e.g., Apartment number, landmark, special instructions..."
+              value={additionalNotes}
+              onChange={(e) => setAdditionalNotes(e.target.value)}
+              className="mt-1"
+            />
+          </div>
+
+          <Button 
+            onClick={handleSubmitDetails}
+            disabled={!phoneNumber || !county || !town || !area}
+            className="w-full"
+            variant="premium"
+          >
+            Continue to Payment
+          </Button>
           </CardContent>
         </Card>
       )}
@@ -205,12 +233,22 @@ export function Checkout({ cartItems, onPaymentSuccess, onBack }: CheckoutProps)
                 <span className="font-medium">{phoneNumber}</span>
               </div>
               <div className="flex justify-between">
-                <span>Amount:</span>
-                <span className="font-bold text-lg">KSh {totalAmount.toLocaleString()}</span>
+                <span>Delivery Location:</span>
+                <span className="font-medium text-right">{area}, {town}, {county}</span>
               </div>
               <div className="flex justify-between">
-                <span>Delivery:</span>
-                <span className="text-green-600 font-medium">Free</span>
+                <span>Subtotal:</span>
+                <span className="font-medium">KSh {itemsTotal.toLocaleString()}</span>
+              </div>
+              <div className="flex justify-between">
+                <span>Delivery Fee:</span>
+                <span className={`font-medium ${deliveryFee === 0 ? 'text-green-600' : ''}`}>
+                  {deliveryFee === 0 ? 'FREE' : `KSh ${deliveryFee}`}
+                </span>
+              </div>
+              <div className="flex justify-between">
+                <span>Total Amount:</span>
+                <span className="font-bold text-lg">KSh {totalAmount.toLocaleString()}</span>
               </div>
             </div>
 
