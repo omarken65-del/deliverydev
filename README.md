@@ -62,7 +62,7 @@ This project is built with:
 
 ## How can I deploy this project?
 
-Simply open [Lovable](https://lovable.dev/projects/1ad63ebb-7c11-4164-bec3-10d358aadc0c) and click on Share -> Publish.
+Simply open [Lovable](https://riofishordering.com) and click on Share -> Publish.
 
 ## Can I connect a custom domain to my Lovable project?
 
