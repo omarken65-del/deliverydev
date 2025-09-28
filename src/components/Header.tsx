@@ -60,14 +60,23 @@ export function Header({ cartItems, onCartClick }: HeaderProps) {
           </Button>
 
           {user && (
-            <Button 
-              variant="ghost" 
-              onClick={handleLogout}
-              className="text-muted-foreground hover:text-primary"
-            >
-              <LogOut className="w-4 h-4 mr-2" />
-              Logout
-            </Button>
+            <>
+              <Button 
+                variant="outline" 
+                onClick={() => navigate('/admin')}
+                className="text-primary hover:bg-primary hover:text-primary-foreground"
+              >
+                Admin Panel
+              </Button>
+              <Button 
+                variant="ghost" 
+                onClick={handleLogout}
+                className="text-muted-foreground hover:text-primary"
+              >
+                <LogOut className="w-4 h-4 mr-2" />
+                Logout
+              </Button>
+            </>
           )}
         </div>
       </div>
