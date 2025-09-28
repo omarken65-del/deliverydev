@@ -6,6 +6,12 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useToast } from "@/hooks/use-toast";
+import { useProducts } from "@/hooks/useProducts";
+import { ProductForm } from "@/components/admin/ProductForm";
+import { PaymentManagement } from "@/components/admin/PaymentManagement";
+import { Analytics } from "@/components/admin/Analytics";
+import { Product } from "@/types/product";
 import { 
   DollarSign, 
   Users, 
@@ -13,11 +19,11 @@ import {
   Package, 
   TrendingUp, 
   Search,
-  Filter,
   Download,
   Eye,
   Edit,
-  Trash2
+  Trash2,
+  Plus
 } from "lucide-react";
 
 // Mock data
@@ -67,12 +73,6 @@ const customers = [
   { id: "CUST-004", name: "Sarah Wilson", email: "sarah@example.com", phone: "+254745678901", orders: 6, spent: "KSh 8,900", joined: "2023-09-18" }
 ];
 
-const products = [
-  { id: "PROD-001", name: "Fresh Tilapia", category: "Fresh Fish", price: "KSh 800", stock: 45, sold: 156, status: "active" },
-  { id: "PROD-002", name: "Smoked Fish", category: "Processed", price: "KSh 1,200", stock: 23, sold: 89, status: "active" },
-  { id: "PROD-003", name: "Fish Burgers", category: "Processed", price: "KSh 300", stock: 67, sold: 234, status: "active" },
-  { id: "PROD-004", name: "Nile Perch", category: "Fresh Fish", price: "KSh 1,500", stock: 12, sold: 67, status: "low_stock" }
-];
 
 const getStatusBadge = (status: string) => {
   const variants: Record<string, "default" | "secondary" | "destructive" | "outline"> = {
@@ -89,6 +89,37 @@ const getStatusBadge = (status: string) => {
 
 export default function AdminDashboard() {
   const [searchTerm, setSearchTerm] = useState("");
+  const [isProductFormOpen, setIsProductFormOpen] = useState(false);
+  const [editingProduct, setEditingProduct] = useState<Product | undefined>();
+  const { products, addProduct, updateProduct, deleteProduct } = useProducts();
+  const { toast } = useToast();
+
+  const handleAddProduct = (productData: Omit<Product, 'id'>) => {
+    addProduct(productData);
+    toast({
+      title: "Product Added",
+      description: "New product has been successfully added.",
+    });
+  };
+
+  const handleEditProduct = (productData: Omit<Product, 'id'>) => {
+    if (editingProduct) {
+      updateProduct(editingProduct.id, productData);
+      toast({
+        title: "Product Updated",
+        description: "Product has been successfully updated.",
+      });
+      setEditingProduct(undefined);
+    }
+  };
+
+  const handleDeleteProduct = (productId: string) => {
+    deleteProduct(productId);
+    toast({
+      title: "Product Deleted",
+      description: "Product has been successfully deleted.",
+    });
+  };
 
   return (
     <div className="min-h-screen bg-background p-6 space-y-6">
@@ -127,10 +158,11 @@ export default function AdminDashboard() {
 
       {/* Main Content Tabs */}
       <Tabs defaultValue="orders" className="space-y-6">
-        <TabsList className="grid w-full grid-cols-4">
+        <TabsList className="grid w-full grid-cols-5">
           <TabsTrigger value="orders">Orders</TabsTrigger>
           <TabsTrigger value="customers">Customers</TabsTrigger>
           <TabsTrigger value="products">Products</TabsTrigger>
+          <TabsTrigger value="payments">Payments</TabsTrigger>
           <TabsTrigger value="analytics">Analytics</TabsTrigger>
         </TabsList>
 
@@ -273,7 +305,10 @@ export default function AdminDashboard() {
                   <CardTitle>Product Management</CardTitle>
                   <CardDescription>Manage your fish products and inventory</CardDescription>
                 </div>
-                <Button>Add Product</Button>
+                <Button onClick={() => setIsProductFormOpen(true)}>
+                  <Plus className="mr-2 h-4 w-4" />
+                  Add Product
+                </Button>
               </div>
             </CardHeader>
             <CardContent>
@@ -295,17 +330,37 @@ export default function AdminDashboard() {
                     <TableRow key={product.id}>
                       <TableCell className="font-medium">{product.id}</TableCell>
                       <TableCell>{product.name}</TableCell>
-                      <TableCell>{product.category}</TableCell>
-                      <TableCell>{product.price}</TableCell>
-                      <TableCell>{product.stock}</TableCell>
-                      <TableCell>{product.sold}</TableCell>
-                      <TableCell>{getStatusBadge(product.status)}</TableCell>
+                      <TableCell className="capitalize">{product.category}</TableCell>
+                      <TableCell>KSh {product.price}</TableCell>
+                      <TableCell>
+                        <Badge variant={product.inStock ? "default" : "destructive"}>
+                          {product.inStock ? "In Stock" : "Out of Stock"}
+                        </Badge>
+                      </TableCell>
+                      <TableCell>-</TableCell>
+                      <TableCell>
+                        <Badge variant={product.inStock ? "default" : "destructive"}>
+                          {product.inStock ? "Active" : "Inactive"}
+                        </Badge>
+                      </TableCell>
                       <TableCell>
                         <div className="flex items-center space-x-2">
-                          <Button variant="ghost" size="sm">
+                          <Button 
+                            variant="ghost" 
+                            size="sm"
+                            onClick={() => {
+                              setEditingProduct(product);
+                              setIsProductFormOpen(true);
+                            }}
+                          >
                             <Edit className="h-4 w-4" />
                           </Button>
-                          <Button variant="ghost" size="sm">
+                          <Button 
+                            variant="ghost" 
+                            size="sm"
+                            onClick={() => handleDeleteProduct(product.id)}
+                            className="text-red-600 hover:text-red-700"
+                          >
                             <Trash2 className="h-4 w-4" />
                           </Button>
                         </div>
@@ -318,50 +373,27 @@ export default function AdminDashboard() {
           </Card>
         </TabsContent>
 
+        {/* Payments Tab */}
+        <TabsContent value="payments">
+          <PaymentManagement />
+        </TabsContent>
+
         {/* Analytics Tab */}
-        <TabsContent value="analytics" className="space-y-4">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <Card>
-              <CardHeader>
-                <CardTitle>Sales Overview</CardTitle>
-                <CardDescription>Monthly sales performance</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="h-64 flex items-center justify-center text-muted-foreground">
-                  Chart placeholder - Connect to your analytics data
-                </div>
-              </CardContent>
-            </Card>
-            
-            <Card>
-              <CardHeader>
-                <CardTitle>Popular Products</CardTitle>
-                <CardDescription>Best selling items this month</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-4">
-                  {products.slice(0, 4).map((product, index) => (
-                    <div key={product.id} className="flex items-center justify-between">
-                      <div className="flex items-center space-x-3">
-                        <div className="w-8 h-8 bg-primary/10 rounded-full flex items-center justify-center text-sm font-medium">
-                          {index + 1}
-                        </div>
-                        <div>
-                          <p className="font-medium">{product.name}</p>
-                          <p className="text-sm text-muted-foreground">{product.sold} sold</p>
-                        </div>
-                      </div>
-                      <div className="text-right">
-                        <p className="font-medium">{product.price}</p>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </CardContent>
-            </Card>
-          </div>
+        <TabsContent value="analytics">
+          <Analytics />
         </TabsContent>
       </Tabs>
+
+      {/* Product Form Modal */}
+      <ProductForm
+        product={editingProduct}
+        isOpen={isProductFormOpen}
+        onClose={() => {
+          setIsProductFormOpen(false);
+          setEditingProduct(undefined);
+        }}
+        onSubmit={editingProduct ? handleEditProduct : handleAddProduct}
+      />
     </div>
   );
 }

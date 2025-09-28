@@ -8,6 +8,7 @@ interface User {
   middleName: string;
   username: string;
   phoneNumber: string;
+  role: 'admin' | 'user';
 }
 
 interface AuthContextType {
@@ -44,6 +45,24 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
+    // Initialize default admin user if none exists
+    const mockUsers = JSON.parse(localStorage.getItem('riofish_users') || '[]');
+    if (mockUsers.length === 0) {
+      const defaultAdmin = {
+        id: 'admin-001',
+        email: 'admin@riofish.com',
+        password: 'admin123',
+        firstName: 'Admin',
+        lastName: 'User',
+        middleName: '',
+        username: 'admin',
+        phoneNumber: '+254700000000',
+        role: 'admin'
+      };
+      mockUsers.push(defaultAdmin);
+      localStorage.setItem('riofish_users', JSON.stringify(mockUsers));
+    }
+
     // Check for existing session on load
     const savedUser = localStorage.getItem('riofish_user');
     if (savedUser) {
@@ -96,7 +115,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       
       const newUser = {
         id: Date.now().toString(),
-        ...userData
+        ...userData,
+        role: 'user' as const
       };
       
       mockUsers.push(newUser);

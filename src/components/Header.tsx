@@ -61,13 +61,15 @@ export function Header({ cartItems, onCartClick }: HeaderProps) {
 
           {user && (
             <>
-              <Button 
-                variant="outline" 
-                onClick={() => navigate('/admin')}
-                className="text-primary hover:bg-primary hover:text-primary-foreground"
-              >
-                Admin Panel
-              </Button>
+              {user.role === 'admin' && (
+                <Button 
+                  variant="outline" 
+                  onClick={() => navigate('/admin')}
+                  className="text-primary hover:bg-primary hover:text-primary-foreground"
+                >
+                  Admin Panel
+                </Button>
+              )}
               <Button 
                 variant="ghost" 
                 onClick={handleLogout}
