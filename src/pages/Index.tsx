@@ -1,13 +1,10 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef } from "react";
 import { useToast } from "@/hooks/use-toast";
-import { useCart } from "@/hooks/useCart";
-import { useAuth } from "@/contexts/AuthContext";
+import { useCart } from "@/contexts/CartContext";
 import { useNavigate } from "react-router-dom";
 import { Header } from "@/components/Header";
 import { Hero } from "@/components/Hero";
 import { ProductCard } from "@/components/ProductCard";
-import { Cart } from "@/components/Cart";
-import { Checkout } from "@/components/Checkout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -16,32 +13,20 @@ import { products } from "@/data/products";
 import { Fish, Award, Truck, Leaf } from "lucide-react";
 
 const Index = () => {
-  const [currentView, setCurrentView] = useState<'shop' | 'cart' | 'checkout'>('shop');
-  const [selectedCategory, setSelectedCategory] = useState<'all' | 'fresh' | 'prepared'>('all');
+  const [selectedCategory, setSelectedCategory] = useState<
+    "all" | "fresh" | "prepared"
+  >("all");
+
   const productsSectionRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
-  const { user, isLoading } = useAuth();
   const navigate = useNavigate();
 
-  useEffect(() => {
-    if (!isLoading && !user) {
-      navigate('/login');
-    }
-  }, [user, isLoading, navigate]);
-  
-  const {
-    cartItems,
-    addToCart,
-    updateQuantity,
-    removeItem,
-    getItemQuantity,
-    clearCart
-  } = useCart();
+  const { cartItems, addToCart, updateQuantity, getItemQuantity } = useCart();
 
   const scrollToProducts = () => {
-    productsSectionRef.current?.scrollIntoView({ 
-      behavior: 'smooth',
-      block: 'start'
+    productsSectionRef.current?.scrollIntoView({
+      behavior: "smooth",
+      block: "start",
     });
   };
 
@@ -53,78 +38,20 @@ const Index = () => {
     });
   };
 
-  const handleCheckout = () => {
-    setCurrentView('checkout');
-  };
-
-  const handlePaymentSuccess = (transactionId: string) => {
-    clearCart();
-    toast({
-      title: "Payment successful!",
-      description: `Transaction ID: ${transactionId}. Your order will be delivered soon.`,
-    });
-    setCurrentView('shop');
-  };
-
-  const handleBackToShopping = () => {
-    setCurrentView('shop');
-  };
-
-  const filteredProducts = products.filter(product => 
-    selectedCategory === 'all' || product.category === selectedCategory
+  const filteredProducts = products.filter(
+    (product) =>
+      selectedCategory === "all" || product.category === selectedCategory
   );
-
-  if (currentView === 'checkout') {
-    return (
-      <div className="min-h-screen bg-background">
-        <Header cartItems={cartItems} onCartClick={() => setCurrentView('cart')} />
-        
-        <main className="container mx-auto px-4 py-8">
-          <Checkout
-            cartItems={cartItems}
-            onPaymentSuccess={handlePaymentSuccess}
-            onBack={() => setCurrentView('cart')}
-          />
-        </main>
-      </div>
-    );
-  }
-
-  if (currentView === 'cart') {
-    return (
-      <div className="min-h-screen bg-background">
-        <Header cartItems={cartItems} onCartClick={() => setCurrentView('shop')} />
-        
-        <main className="container mx-auto px-4 py-8">
-          <div className="mb-4">
-            <Button 
-              variant="ghost" 
-              onClick={() => setCurrentView('shop')}
-              className="mb-4"
-            >
-              ← Continue Shopping
-            </Button>
-          </div>
-          
-          <Cart
-            cartItems={cartItems}
-            onUpdateQuantity={updateQuantity}
-            onRemoveItem={removeItem}
-            onCheckout={handleCheckout}
-          />
-        </main>
-      </div>
-    );
-  }
 
   return (
     <div className="min-h-screen bg-background">
-      <Header cartItems={cartItems} onCartClick={() => setCurrentView('cart')} />
-      
+      {/* ✅ Header cart icon now navigates to /cart */}
+      <Header cartItems={cartItems} onCartClick={() => navigate("/cart")} />
+
       <main>
         {/* Hero Section */}
         <Hero onShopNow={scrollToProducts} />
-        
+
         {/* Features Section */}
         <section className="py-16 bg-gradient-fresh">
           <div className="container mx-auto px-4">
@@ -133,32 +60,48 @@ const Index = () => {
                 <div className="w-12 h-12 bg-accent rounded-full flex items-center justify-center mx-auto mb-4">
                   <Fish className="w-6 h-6 text-white" />
                 </div>
-                <h3 className="font-semibold text-primary mb-2">Fresh From Source</h3>
-                <p className="text-sm text-muted-foreground">Directly from pristine lakes and ponds</p>
+                <h3 className="font-semibold text-primary mb-2">
+                  Fresh From Source
+                </h3>
+                <p className="text-sm text-muted-foreground">
+                  Directly from pristine lakes and ponds
+                </p>
               </div>
-              
+
               <div className="text-center">
                 <div className="w-12 h-12 bg-accent rounded-full flex items-center justify-center mx-auto mb-4">
                   <Award className="w-6 h-6 text-white" />
                 </div>
-                <h3 className="font-semibold text-primary mb-2">Premium Quality</h3>
-                <p className="text-sm text-muted-foreground">Carefully selected for exceptional flavor</p>
+                <h3 className="font-semibold text-primary mb-2">
+                  Premium Quality
+                </h3>
+                <p className="text-sm text-muted-foreground">
+                  Carefully selected for exceptional flavor
+                </p>
               </div>
-              
+
               <div className="text-center">
                 <div className="w-12 h-12 bg-accent rounded-full flex items-center justify-center mx-auto mb-4">
                   <Truck className="w-6 h-6 text-white" />
                 </div>
-                <h3 className="font-semibold text-primary mb-2">Fast Delivery</h3>
-                <p className="text-sm text-muted-foreground">Fresh fish delivered to your door</p>
+                <h3 className="font-semibold text-primary mb-2">
+                  Fast Delivery
+                </h3>
+                <p className="text-sm text-muted-foreground">
+                  Fresh fish delivered to your door
+                </p>
               </div>
-              
+
               <div className="text-center">
                 <div className="w-12 h-12 bg-accent rounded-full flex items-center justify-center mx-auto mb-4">
                   <Leaf className="w-6 h-6 text-white" />
                 </div>
-                <h3 className="font-semibold text-primary mb-2">Sustainable</h3>
-                <p className="text-sm text-muted-foreground">Locally sourced and environmentally friendly</p>
+                <h3 className="font-semibold text-primary mb-2">
+                  Sustainable
+                </h3>
+                <p className="text-sm text-muted-foreground">
+                  Locally sourced and environmentally friendly
+                </p>
               </div>
             </div>
           </div>
@@ -172,7 +115,8 @@ const Index = () => {
                 Our Premium Selection
               </h2>
               <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
-                From fresh lake fish to artisan prepared specialties, discover the finest freshwater varieties
+                From fresh lake fish to artisan prepared specialties, discover
+                the finest freshwater varieties
               </p>
             </div>
 
@@ -180,14 +124,20 @@ const Index = () => {
             <div className="flex justify-center mb-8">
               <div className="flex gap-2 p-1 bg-muted rounded-lg">
                 {[
-                  { key: 'all', label: 'All Products' },
-                  { key: 'fresh', label: 'Fresh & Traditional' },
-                  { key: 'prepared', label: 'Prepared Specialties' }
+                  { key: "all", label: "All Products" },
+                  { key: "fresh", label: "Fresh & Traditional" },
+                  { key: "prepared", label: "Prepared Specialties" },
                 ].map((category) => (
                   <Button
                     key={category.key}
-                    variant={selectedCategory === category.key ? "default" : "ghost"}
-                    onClick={() => setSelectedCategory(category.key as any)}
+                    variant={
+                      selectedCategory === category.key ? "default" : "ghost"
+                    }
+                    onClick={() =>
+                      setSelectedCategory(
+                        category.key as "all" | "fresh" | "prepared"
+                      )
+                    }
                     className="rounded-md"
                   >
                     {category.label}
@@ -222,12 +172,15 @@ const Index = () => {
               </CardHeader>
               <CardContent className="text-center space-y-4">
                 <p className="text-lg text-muted-foreground">
-                  At RioFish, we specialize in premium freshwater fish sourced from the region's pristine lakes and ponds. 
-                  Our passion is delivering the highest quality lake and pond-raised fish, carefully selected for their 
-                  exceptional flavor, texture, and freshness.
+                  At RioFish, we specialize in premium freshwater fish sourced
+                  from the region's pristine lakes and ponds. Our passion is
+                  delivering the highest quality lake and pond-raised fish,
+                  carefully selected for their exceptional flavor, texture, and
+                  freshness.
                 </p>
                 <p className="text-muted-foreground">
-                  Each fish represents our commitment to providing the finest freshwater varieties straight from local waters to your table.
+                  Each fish represents our commitment to providing the finest
+                  freshwater varieties straight from local waters to your table.
                 </p>
                 <div className="flex flex-wrap justify-center gap-2 pt-4">
                   <Badge variant="secondary">Local Sourcing</Badge>
@@ -255,7 +208,8 @@ const Index = () => {
           </div>
           <Separator className="my-4 bg-primary-foreground/20" />
           <p className="text-sm opacity-80">
-            © 2024 RioFish. Delivering the finest freshwater fish from pristine local waters.
+            © 2024 RioFish. Delivering the finest freshwater fish from pristine
+            local waters.
           </p>
         </div>
       </footer>

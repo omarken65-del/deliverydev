@@ -1,19 +1,25 @@
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { Plus, Minus, Trash2, ShoppingBag } from "lucide-react";
-import { CartItem } from "@/types/product";
+import { useNavigate } from "react-router-dom";
+import { useCart } from "@/contexts/CartContext";
 
-interface CartProps {
-  cartItems: CartItem[];
-  onUpdateQuantity: (productId: string, quantity: number) => void;
-  onRemoveItem: (productId: string) => void;
-  onCheckout: () => void;
-}
+export function Cart() {
+  const { cartItems, updateQuantity, removeFromCart } = useCart();
+  const navigate = useNavigate();
 
-export function Cart({ cartItems, onUpdateQuantity, onRemoveItem, onCheckout }: CartProps) {
-  const totalAmount = cartItems.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+  const totalAmount = cartItems.reduce(
+    (sum, item) => sum + item.price * item.quantity,
+    0
+  );
   const totalItems = cartItems.reduce((sum, item) => sum + item.quantity, 0);
 
   if (cartItems.length === 0) {
@@ -33,7 +39,7 @@ export function Cart({ cartItems, onUpdateQuantity, onRemoveItem, onCheckout }: 
       <div className="flex items-center justify-between">
         <h2 className="text-2xl font-bold text-primary">Your Cart</h2>
         <Badge variant="secondary" className="text-sm">
-          {totalItems} {totalItems === 1 ? 'item' : 'items'}
+          {totalItems} {totalItems === 1 ? "item" : "items"}
         </Badge>
       </div>
 
@@ -49,7 +55,7 @@ export function Cart({ cartItems, onUpdateQuantity, onRemoveItem, onCheckout }: 
                     className="w-full h-full object-cover"
                   />
                 </div>
-                
+
                 <div className="flex-1 min-w-0">
                   <h4 className="font-semibold text-foreground line-clamp-1">
                     {item.name}
@@ -62,42 +68,44 @@ export function Cart({ cartItems, onUpdateQuantity, onRemoveItem, onCheckout }: 
                       KSh {item.price.toLocaleString()}
                     </span>
                     {item.weight && (
-                      <span className="text-xs text-accent">
-                        {item.weight}
-                      </span>
+                      <span className="text-xs text-accent">{item.weight}</span>
                     )}
                   </div>
                 </div>
-                
+
                 <div className="flex flex-col items-end gap-2">
                   <div className="flex items-center gap-2">
                     <Button
                       variant="outline"
                       size="icon"
                       className="h-8 w-8"
-                      onClick={() => onUpdateQuantity(item.id, item.quantity - 1)}
+                      onClick={() =>
+                        updateQuantity(item.id, item.quantity - 1)
+                      }
                     >
                       <Minus className="w-3 h-3" />
                     </Button>
-                    
+
                     <span className="w-8 text-center font-semibold">
                       {item.quantity}
                     </span>
-                    
+
                     <Button
                       variant="outline"
                       size="icon"
                       className="h-8 w-8"
-                      onClick={() => onUpdateQuantity(item.id, item.quantity + 1)}
+                      onClick={() =>
+                        updateQuantity(item.id, item.quantity + 1)
+                      }
                     >
                       <Plus className="w-3 h-3" />
                     </Button>
                   </div>
-                  
+
                   <Button
                     variant="ghost"
                     size="sm"
-                    onClick={() => onRemoveItem(item.id)}
+                    onClick={() => removeFromCart(item.id)}
                     className="text-destructive hover:text-destructive h-8"
                   >
                     <Trash2 className="w-3 h-3" />
@@ -116,7 +124,9 @@ export function Cart({ cartItems, onUpdateQuantity, onRemoveItem, onCheckout }: 
         <CardContent className="space-y-2">
           <div className="flex justify-between">
             <span>Subtotal ({totalItems} items)</span>
-            <span className="font-semibold">KSh {totalAmount.toLocaleString()}</span>
+            <span className="font-semibold">
+              KSh {totalAmount.toLocaleString()}
+            </span>
           </div>
           <div className="flex justify-between text-sm text-muted-foreground">
             <span>Delivery Fee</span>
@@ -129,11 +139,11 @@ export function Cart({ cartItems, onUpdateQuantity, onRemoveItem, onCheckout }: 
           </div>
         </CardContent>
         <CardFooter>
-          <Button 
-            className="w-full" 
-            size="lg" 
+          <Button
+            className="w-full"
+            size="lg"
             variant="premium"
-            onClick={onCheckout}
+            onClick={() => navigate("/checkout")}
           >
             Proceed to Checkout
           </Button>

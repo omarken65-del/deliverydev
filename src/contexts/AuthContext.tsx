@@ -1,169 +1,115 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import { createContext, useContext, useEffect, useState } from "react";
+import {
+  createUserWithEmailAndPassword,
+  signInWithEmailAndPassword,
+  signOut,
+  onAuthStateChanged,
+  User as FirebaseUser,
+} from "firebase/auth";
+import { doc, setDoc, getDoc, query, collection, where, getDocs } from "firebase/firestore";
+import { auth, db } from "@/firebase";
 
-interface User {
-  id: string;
+interface UserData {
+  uid: string;
   email: string;
-  firstName: string;
-  lastName: string;
-  middleName: string;
-  username: string;
-  phoneNumber: string;
-  role: 'admin' | 'user';
+  role: "admin" | "user";
+  username?: string;
+  firstName?: string;
+  lastName?: string;
+  middleName?: string;
+  phoneNumber?: string;
 }
 
 interface AuthContextType {
-  user: User | null;
+  user: UserData | null;
   isLoading: boolean;
+  signup: (data: any) => Promise<boolean>;
   login: (email: string, password: string) => Promise<boolean>;
-  signup: (userData: SignupData) => Promise<boolean>;
-  logout: () => void;
-  resetPassword: (email: string) => Promise<boolean>;
+  logout: () => Promise<void>;
+  isAuthenticated: () => boolean;
 }
 
-interface SignupData {
-  firstName: string;
-  lastName: string;
-  middleName: string;
-  email: string;
-  phoneNumber: string;
-  username: string;
-  password: string;
-}
+const AuthContext = createContext<AuthContextType>({} as AuthContextType);
 
-const AuthContext = createContext<AuthContextType | undefined>(undefined);
+export const useAuth = () => useContext(AuthContext);
 
-export const useAuth = () => {
-  const context = useContext(AuthContext);
-  if (context === undefined) {
-    throw new Error('useAuth must be used within an AuthProvider');
-  }
-  return context;
-};
-
-export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [user, setUser] = useState<User | null>(null);
+export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
+  const [user, setUser] = useState<UserData | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
-  useEffect(() => {
-    // Initialize default admin user if none exists
-    const mockUsers = JSON.parse(localStorage.getItem('riofish_users') || '[]');
-    if (mockUsers.length === 0) {
-      const defaultAdmin = {
-        id: 'admin-001',
-        email: 'admin@riofish.com',
-        password: 'admin123',
-        firstName: 'Admin',
-        lastName: 'User',
-        middleName: '',
-        username: 'admin',
-        phoneNumber: '+254700000000',
-        role: 'admin'
-      };
-      mockUsers.push(defaultAdmin);
-      localStorage.setItem('riofish_users', JSON.stringify(mockUsers));
-    }
+  // 🔹 Signup
+  const signup = async (data: any) => {
+    try {
+      const q = query(collection(db, "users"), where("username", "==", data.username));
+      const snap = await getDocs(q);
+      if (!snap.empty) return false;
 
-    // Check for existing session on load
-    const savedUser = localStorage.getItem('riofish_user');
-    if (savedUser) {
-      setUser(JSON.parse(savedUser));
+      const res = await createUserWithEmailAndPassword(auth, data.email, data.password);
+
+      const newUser: UserData = {
+        uid: res.user.uid,
+        email: data.email,
+        role: "user",
+        username: data.username,
+        firstName: data.firstName,
+        lastName: data.lastName,
+        middleName: data.middleName,
+        phoneNumber: data.phoneNumber,
+      };
+
+      await setDoc(doc(db, "users", res.user.uid), newUser);
+      setUser(newUser);
+      return true;
+    } catch (err) {
+      console.error("Signup error:", err);
+      return false;
     }
-    setIsLoading(false);
+  };
+
+  // 🔹 Login
+  const login = async (email: string, password: string) => {
+    try {
+      const res = await signInWithEmailAndPassword(auth, email, password);
+      const docSnap = await getDoc(doc(db, "users", res.user.uid));
+      if (docSnap.exists()) {
+        setUser(docSnap.data() as UserData);
+      }
+      return true;
+    } catch (err) {
+      console.error("Login error:", err);
+      return false;
+    }
+  };
+
+  // 🔹 Logout
+  const logout = async () => {
+    await signOut(auth);
+    setUser(null);
+  };
+
+  // 🔹 Keep user session
+  useEffect(() => {
+    const unsub = onAuthStateChanged(auth, async (firebaseUser: FirebaseUser | null) => {
+      if (firebaseUser) {
+        const docSnap = await getDoc(doc(db, "users", firebaseUser.uid));
+        if (docSnap.exists()) {
+          setUser(docSnap.data() as UserData);
+        }
+      } else {
+        setUser(null);
+      }
+      setIsLoading(false); // ✅ ensures splash stops after Firebase responds
+    });
+
+    return () => unsub();
   }, []);
 
-  const login = async (email: string, password: string): Promise<boolean> => {
-    setIsLoading(true);
-    
-    // Simulate API call - replace with Firebase auth
-    try {
-      // Mock validation - replace with real Firebase authentication
-      const mockUsers = JSON.parse(localStorage.getItem('riofish_users') || '[]');
-      const foundUser = mockUsers.find((u: any) => u.email === email && u.password === password);
-      
-      if (foundUser) {
-        const { password: _, ...userWithoutPassword } = foundUser;
-        setUser(userWithoutPassword);
-        localStorage.setItem('riofish_user', JSON.stringify(userWithoutPassword));
-        setIsLoading(false);
-        return true;
-      }
-      
-      setIsLoading(false);
-      return false;
-    } catch (error) {
-      setIsLoading(false);
-      return false;
-    }
-  };
-
-  const signup = async (userData: SignupData): Promise<boolean> => {
-    setIsLoading(true);
-    
-    try {
-      // Mock user creation - replace with Firebase auth
-      const mockUsers = JSON.parse(localStorage.getItem('riofish_users') || '[]');
-      
-      // Check if email or username already exists
-      const existingUser = mockUsers.find((u: any) => 
-        u.email === userData.email || u.username === userData.username
-      );
-      
-      if (existingUser) {
-        setIsLoading(false);
-        return false;
-      }
-      
-      const newUser = {
-        id: Date.now().toString(),
-        ...userData,
-        role: 'user' as const
-      };
-      
-      mockUsers.push(newUser);
-      localStorage.setItem('riofish_users', JSON.stringify(mockUsers));
-      
-      setIsLoading(false);
-      return true;
-    } catch (error) {
-      setIsLoading(false);
-      return false;
-    }
-  };
-
-  const logout = () => {
-    setUser(null);
-    localStorage.removeItem('riofish_user');
-  };
-
-  const resetPassword = async (email: string): Promise<boolean> => {
-    // Mock password reset - replace with Firebase auth
-    try {
-      const mockUsers = JSON.parse(localStorage.getItem('riofish_users') || '[]');
-      const userExists = mockUsers.find((u: any) => u.email === email);
-      
-      if (userExists) {
-        // In real implementation, this would send email via Firebase
-        console.log(`Password reset email sent to ${email}`);
-        return true;
-      }
-      
-      return false;
-    } catch (error) {
-      return false;
-    }
-  };
-
-  const value = {
-    user,
-    isLoading,
-    login,
-    signup,
-    logout,
-    resetPassword
-  };
+  const isAuthenticated = () => !!user;
 
   return (
-    <AuthContext.Provider value={value}>
+    <AuthContext.Provider
+      value={{ user, isLoading, signup, login, logout, isAuthenticated }}
+    >
       {children}
     </AuthContext.Provider>
   );
